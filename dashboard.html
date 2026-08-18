@@ -1,86 +1,472 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Post App</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
-    integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-  <link rel="stylesheet" href="css/style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CampusConnect – Dashboard</title>
+  <meta name="description" content="CampusConnect student community dashboard.">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+  <link rel="stylesheet" href="css/dashboard.css">
 </head>
 
 <body>
-  <div class="container-fluid bodybg">
 
-    <nav class="myNav mb-3">
-      <div class="container-fluid">
-        <img class="logo" src="./images/s-latter-logo_795228-18-removebg-preview.png" alt="" width="42" height="42">
-        <a class="navbar-brand">Post App</a>
-        <div role="search" class="d-flex">
-          <input id="searchValue" class="form-control" type="search" placeholder="Search posts, people…" aria-label="Search" />
-          <button onclick="searchPosts()" class="btn btn-secondary">Search</button>
-        </div>
-        <button class="btn" id="userInfo" onclick="userInfo()"></button>
-        <div class="modal fade" id="userInfoBox" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
- 
-</div>
+  <!-- ── Sidebar ──────────────────────────────────────────────────────── -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">
+        <i class='bx bxs-graduation'></i>
       </div>
+      <span class="sidebar-title">CampusConnect</span>
+      <button class="sidebar-close" id="sidebarClose"><i class='bx bx-x'></i></button>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a class="nav-item active" data-section="home" onclick="showSection('home')">
+        <i class='bx bxs-home'></i><span>Dashboard</span>
+      </a>
+      <a class="nav-item" data-section="posts" onclick="showSection('posts')">
+        <i class='bx bxs-edit-alt'></i><span>Posts</span>
+      </a>
+      <a class="nav-item" data-section="events" onclick="showSection('events')">
+        <i class='bx bxs-calendar-event'></i><span>Events</span>
+      </a>
+      <a class="nav-item" data-section="studypartner" onclick="showSection('studypartner')">
+        <i class='bx bxs-group'></i><span>Study Partners</span>
+      </a>
+      <a class="nav-item" data-section="polls" onclick="showSection('polls')">
+        <i class='bx bxs-bar-chart-alt-2'></i><span>Polls</span>
+      </a>
+      <a class="nav-item" data-section="notifications" onclick="showSection('notifications')">
+        <i class='bx bxs-bell'></i><span>Notifications</span>
+        <span class="badge" id="notifBadge">0</span>
+      </a>
+      <a class="nav-item admin-only" id="adminLink" onclick="window.location.href='admin.html'">
+        <i class='bx bxs-shield-alt-2'></i><span>Admin Panel</span>
+      </a>
+      <a class="nav-item" data-section="profile" onclick="showSection('profile')">
+        <i class='bx bxs-user-circle'></i><span>Profile</span>
+      </a>
     </nav>
 
-    <!-- postBox is hidden by default; app.js shows it after verifying session -->
-    <div class="d-none" id="postBox">
-      <!-- Hidden input to carry the logged-in user's name for post() function -->
-      <input type="hidden" id="userName" value="">
+    <div class="sidebar-footer">
+      <button class="logout-btn" onclick="logout()">
+        <i class='bx bx-log-out'></i><span>Logout</span>
+      </button>
+    </div>
+  </aside>
 
-      <div class="card postInput">
-        <div class="m-3">
-          <div class="mb-3">
-            <label for="title" class="form-label fw-bold">Title</label>
-            <input type="text" class="form-control boxShadow" id="title" aria-describedby="emailHelp"
-              placeholder="What's this entry about?">
-          </div>
-          <div class="mb-3">
-            <label for="description" class="form-label fw-bold">Description</label>
-            <textarea class="form-control boxShadow" id="description" rows="3"
-              placeholder="Write your entry…"></textarea>
-          </div>
-          <div class="mb-2">
-            <label class="form-label fw-bold">Background</label>
-            <div class="img d-flex justify-content-around gap-2 flex-wrap">
-              <img class="bgImg imgBorder" onclick="clickAbleImg()"
-                src="https://wallpapers.com/images/hd/explosion-glitter-background-flash-8qvrw7mcdhlbep78.jpg" alt="">
-              <img class="bgImg imgBorder" onclick="clickAbleImg()" src="./images/3.jpg" alt="">
-              <img class="bgImg imgBorder" onclick="clickAbleImg()" src="./images/2.jpg" alt="">
-              <img class="bgImg imgBorder" onclick="clickAbleImg()" src="./images/4.jpg" alt="">
-              <img class="bgImg imgBorder" onclick="clickAbleImg()"
-                src="https://i.pinimg.com/736x/09/d5/fa/09d5fad0af9aa27e5da9883fbc1d4f4d.jpg" alt="">
-                 <label class="bgImg upload-thumb" for="img_upload" id="uploadLabel" title="Upload your own image">
-    <svg id="uploadIcon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"
-         fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M12 3v12"></path>
-      <path d="M7 8l5-5 5 5"></path>
-      <path d="M5 21h14"></path>
-    </svg>
-    <input class="d-none" type="file" id="img_upload" accept="image/*" onchange="handleUploadPreview(event)">
-  </label>
-            </div>
-          </div>
+  <!-- ── Overlay for mobile sidebar ──────────────────────────────────── -->
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
 
-          <button type="button" id="post_btn" onclick="post()" class="btn MyBtn postBtn">Post</button>
+  <!-- ── Main Content ──────────────────────────────────────────────────── -->
+  <main class="main-content">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="hamburger" id="hamburger" onclick="openSidebar()">
+          <i class='bx bx-menu'></i>
+        </button>
+        <div class="search-bar">
+          <i class='bx bx-search'></i>
+          <input type="text" id="globalSearch" placeholder="Search posts, events, people…"
+            oninput="handleGlobalSearch(this.value)">
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="notif-btn" onclick="showSection('notifications')">
+          <i class='bx bx-bell'></i>
+          <span class="notif-dot" id="notifDot" style="display:none"></span>
+        </button>
+        <div class="user-avatar" id="topbarAvatar" onclick="showSection('profile')"></div>
+      </div>
+    </header>
+
+    <!-- ── HOME SECTION ───────────────────────────────────────────────── -->
+    <section class="section active" id="sec-home">
+      <div class="welcome-banner" id="welcomeBanner">
+        <div class="welcome-text">
+          <p class="welcome-sub">Good to see you,</p>
+          <h1 class="welcome-name" id="welcomeName">Student</h1>
+          <p class="welcome-desc">Here's what's happening on campus today.</p>
+        </div>
+        <div class="welcome-illustration">
+          <i class='bx bxs-graduation welcome-icon'></i>
         </div>
       </div>
 
-      <div id="posts"></div>
+      <!-- Stats -->
+      <div class="stats-grid" id="statsGrid">
+        <div class="stat-card" id="stat-posts">
+          <div class="stat-icon" style="background:linear-gradient(135deg,#667eea,#764ba2)">
+            <i class='bx bxs-edit-alt'></i>
+          </div>
+          <div class="stat-info">
+            <span class="stat-number" id="statPosts">0</span>
+            <span class="stat-label">Total Posts</span>
+          </div>
+        </div>
+        <div class="stat-card" id="stat-events">
+          <div class="stat-icon" style="background:linear-gradient(135deg,#f093fb,#f5576c)">
+            <i class='bx bxs-calendar-event'></i>
+          </div>
+          <div class="stat-info">
+            <span class="stat-number" id="statEvents">0</span>
+            <span class="stat-label">Upcoming Events</span>
+          </div>
+        </div>
+        <div class="stat-card" id="stat-partners">
+          <div class="stat-icon" style="background:linear-gradient(135deg,#4facfe,#00f2fe)">
+            <i class='bx bxs-group'></i>
+          </div>
+          <div class="stat-info">
+            <span class="stat-number" id="statPartners">0</span>
+            <span class="stat-label">Study Partners</span>
+          </div>
+        </div>
+        <div class="stat-card" id="stat-polls">
+          <div class="stat-icon" style="background:linear-gradient(135deg,#43e97b,#38f9d7)">
+            <i class='bx bxs-bar-chart-alt-2'></i>
+          </div>
+          <div class="stat-info">
+            <span class="stat-number" id="statPolls">0</span>
+            <span class="stat-label">Active Polls</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="quick-actions">
+        <h2 class="section-title">Quick Actions</h2>
+        <div class="qa-grid">
+          <button class="qa-btn" onclick="showSection('posts');openPostModal()">
+            <i class='bx bx-plus-circle'></i> Create Post
+          </button>
+          <button class="qa-btn" onclick="showSection('events');openEventModal()">
+            <i class='bx bx-calendar-plus'></i> Create Event
+          </button>
+          <button class="qa-btn" onclick="showSection('studypartner');openPartnerModal()">
+            <i class='bx bx-user-plus'></i> Add Study Partner Profile
+          </button>
+          <button class="qa-btn" onclick="showSection('polls');openPollModal()">
+            <i class='bx bx-poll'></i> Create Poll
+          </button>
+        </div>
+      </div>
+
+      <!-- Latest Announcements -->
+      <div class="announcements-section">
+        <h2 class="section-title">📢 Latest Announcements</h2>
+        <div id="announcementsList" class="announcements-list">
+          <div class="empty-state"><i class='bx bx-bell-off'></i>
+            <p>No announcements yet.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── POSTS SECTION ──────────────────────────────────────────────── -->
+    <section class="section" id="sec-posts">
+      <div class="section-header">
+        <h2 class="page-title"><i class='bx bxs-edit-alt'></i> Community Posts</h2>
+        <button class="create-btn" onclick="openPostModal()">
+          <i class='bx bx-plus'></i> New Post
+        </button>
+      </div>
+      <div class="filter-bar">
+        <input type="text" id="postSearchInput" placeholder="Search posts…" oninput="searchPosts(this.value)">
+      </div>
+      <div id="postsList" class="cards-grid"></div>
+    </section>
+
+    <!-- ── EVENTS SECTION ────────────────────────────────────────────── -->
+    <section class="section" id="sec-events">
+      <div class="section-header">
+        <h2 class="page-title"><i class='bx bxs-calendar-event'></i> Events</h2>
+        <button class="create-btn" onclick="openEventModal()">
+          <i class='bx bx-plus'></i> New Event
+        </button>
+      </div>
+      <div class="filter-bar">
+        <input type="text" id="eventSearchInput" placeholder="Search events…" oninput="searchEvents(this.value)">
+        <select id="eventStatusFilter" onchange="filterEvents()">
+          <option value="">All Events</option>
+          <option value="approved">Approved</option>
+          <option value="pending">Pending</option>
+        </select>
+      </div>
+      <div id="eventsList" class="cards-grid"></div>
+    </section>
+
+    <!-- ── STUDY PARTNERS SECTION ─────────────────────────────────────── -->
+    <section class="section" id="sec-studypartner">
+      <div class="section-header">
+        <h2 class="page-title"><i class='bx bxs-group'></i> Study Partners</h2>
+        <button class="create-btn" onclick="openPartnerModal()">
+          <i class='bx bx-plus'></i> My Profile
+        </button>
+      </div>
+      <div class="filter-bar">
+        <input type="text" id="partnerSearch" placeholder="Search by name or subject…"
+          oninput="searchPartners(this.value)">
+        <select id="subjectFilter" onchange="filterPartners()">
+          <option value="">All Subjects</option>
+          <option>Mathematics</option>
+          <option>Physics</option>
+          <option>Chemistry</option>
+          <option>Biology</option>
+          <option>Computer Science</option>
+          <option>English</option>
+          <option>History</option>
+          <option>Economics</option>
+          <option>Psychology</option>
+        </select>
+        <select id="expFilter" onchange="filterPartners()">
+          <option value="">All Experience</option>
+          <option value="beginner">Beginner</option>
+          <option value="intermediate">Intermediate</option>
+          <option value="advanced">Advanced</option>
+        </select>
+      </div>
+      <div id="partnersList" class="cards-grid"></div>
+    </section>
+
+    <!-- ── POLLS SECTION ──────────────────────────────────────────────── -->
+    <section class="section" id="sec-polls">
+      <div class="section-header">
+        <h2 class="page-title"><i class='bx bxs-bar-chart-alt-2'></i> Polls</h2>
+        <button class="create-btn" onclick="openPollModal()">
+          <i class='bx bx-plus'></i> New Poll
+        </button>
+      </div>
+      <div id="pollsList" class="polls-list"></div>
+    </section>
+
+    <!-- ── NOTIFICATIONS SECTION ─────────────────────────────────────── -->
+    <section class="section" id="sec-notifications">
+      <div class="section-header">
+        <h2 class="page-title"><i class='bx bxs-bell'></i> Notifications</h2>
+        <button class="outline-btn" onclick="markAllRead()">
+          <i class='bx bx-check-double'></i> Mark All Read
+        </button>
+      </div>
+      <div id="notificationsList" class="notifications-list"></div>
+    </section>
+
+    <!-- ── PROFILE SECTION ───────────────────────────────────────────── -->
+    <section class="section" id="sec-profile">
+      <div class="section-header">
+        <h2 class="page-title"><i class='bx bxs-user-circle'></i> My Profile</h2>
+      </div>
+      <div class="profile-container">
+        <div class="profile-card">
+          <div class="profile-avatar-wrap">
+            <img id="profileAvatar" src="https://ui-avatars.com/api/?name=User&background=6c63ff&color=fff&size=150"
+              alt="Profile Picture">
+            <label class="avatar-edit" for="avatarUpload" title="Change photo">
+              <i class='bx bx-camera'></i>
+            </label>
+            <input type="file" id="avatarUpload" accept="image/*" style="display:none" onchange="uploadAvatar(event)">
+          </div>
+          <h2 id="profileName">Loading…</h2>
+          <p id="profileEmail" class="profile-email"></p>
+          <span class="role-badge" id="profileRole">Student</span>
+        </div>
+
+        <div class="profile-form-card">
+          <h3>Edit Profile</h3>
+          <div class="form-group">
+            <label>Full Name</label>
+            <input type="text" id="editFullName" placeholder="Your full name">
+          </div>
+          <div class="form-group">
+            <label>Bio</label>
+            <textarea id="editBio" rows="3" placeholder="Tell fellow students about yourself…"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Subjects (comma-separated)</label>
+            <input type="text" id="editSubjects" placeholder="Math, Physics, CS">
+          </div>
+          <div class="form-group">
+            <label>Skills (comma-separated)</label>
+            <input type="text" id="editSkills" placeholder="React, Python, Design">
+          </div>
+          <div class="form-group">
+            <label>Experience Level</label>
+            <select id="editExp">
+              <option value="">Select level</option>
+              <option value="beginner">Beginner</option>
+              <option value="intermediate">Intermediate</option>
+              <option value="advanced">Advanced</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Availability</label>
+            <input type="text" id="editAvailability" placeholder="e.g. Weekends, 3–6pm">
+          </div>
+          <button class="create-btn" onclick="saveProfile()">
+            <i class='bx bx-save'></i> Save Changes
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ════════════════════════════ MODALS ═══════════════════════════════════ -->
+
+  <!-- Create/Edit Post Modal -->
+  <div class="modal-overlay" id="postModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="postModalTitle">Create Post</h3>
+        <button class="modal-close" onclick="closeModal('postModal')"><i class='bx bx-x'></i></button>
+      </div>
+      <div class="form-group">
+        <label>Title</label>
+        <input type="text" id="postTitle" placeholder="What's this post about?">
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <textarea id="postDesc" rows="4" placeholder="Share your thoughts…"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Image (optional)</label>
+        <input type="file" id="postImage" accept="image/*">
+      </div>
+      <input type="hidden" id="postEditId">
+      <div class="modal-actions">
+        <button class="create-btn" onclick="submitPost()">
+          <i class='bx bx-send'></i> <span id="postSubmitLabel">Post</span>
+        </button>
+        <button class="outline-btn" onclick="closeModal('postModal')">Cancel</button>
+      </div>
     </div>
   </div>
 
+  <!-- Create/Edit Event Modal -->
+  <div class="modal-overlay" id="eventModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="eventModalTitle">Create Event</h3>
+        <button class="modal-close" onclick="closeModal('eventModal')"><i class='bx bx-x'></i></button>
+      </div>
+      <div class="form-group">
+        <label>Event Title</label>
+        <input type="text" id="evTitle" placeholder="Event name">
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <textarea id="evDesc" rows="3" placeholder="What's this event about?"></textarea>
+      </div>
+      <div class="two-col">
+        <div class="form-group">
+          <label>Date</label>
+          <input type="date" id="evDate">
+        </div>
+        <div class="form-group">
+          <label>Time</label>
+          <input type="time" id="evTime">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Location</label>
+        <input type="text" id="evLocation" placeholder="Room 101 / Zoom link">
+      </div>
+      <div class="form-group">
+        <label>Event Image (optional)</label>
+        <input type="file" id="evImage" accept="image/*">
+      </div>
+      <input type="hidden" id="evEditId">
+      <div class="modal-actions">
+        <button class="create-btn" onclick="submitEvent()">
+          <i class='bx bx-send'></i> <span id="evSubmitLabel">Create Event</span>
+        </button>
+        <button class="outline-btn" onclick="closeModal('eventModal')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Study Partner Modal -->
+  <div class="modal-overlay" id="partnerModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>My Study Partner Profile</h3>
+        <button class="modal-close" onclick="closeModal('partnerModal')"><i class='bx bx-x'></i></button>
+      </div>
+      <div class="form-group">
+        <label>Subjects (comma-separated)</label>
+        <input type="text" id="spSubjects" placeholder="Math, Physics, CS">
+      </div>
+      <div class="form-group">
+        <label>Skills (comma-separated)</label>
+        <input type="text" id="spSkills" placeholder="Python, Problem Solving">
+      </div>
+      <div class="form-group">
+        <label>Experience Level</label>
+        <select id="spExp">
+          <option value="beginner">Beginner</option>
+          <option value="intermediate">Intermediate</option>
+          <option value="advanced">Advanced</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Availability</label>
+        <input type="text" id="spAvail" placeholder="e.g. Mon–Wed, 4–7pm">
+      </div>
+      <div class="form-group">
+        <label>Short Introduction</label>
+        <textarea id="spBio" rows="3" placeholder="Tell others about yourself…"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button class="create-btn" onclick="savePartnerProfile()">
+          <i class='bx bx-save'></i> Save Profile
+        </button>
+        <button class="outline-btn" onclick="closeModal('partnerModal')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Poll Modal -->
+  <div class="modal-overlay" id="pollModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Create Poll</h3>
+        <button class="modal-close" onclick="closeModal('pollModal')"><i class='bx bx-x'></i></button>
+      </div>
+      <div class="form-group">
+        <label>Poll Question</label>
+        <input type="text" id="pollQuestion" placeholder="Which technology should we learn next?">
+      </div>
+      <div id="pollOptionsWrap">
+        <div class="form-group">
+          <label>Options</label>
+          <input type="text" class="poll-option-input" placeholder="Option 1">
+          <input type="text" class="poll-option-input mt-8" placeholder="Option 2">
+        </div>
+      </div>
+      <button class="outline-btn small" onclick="addPollOption()">
+        <i class='bx bx-plus'></i> Add Option
+      </button>
+      <div class="modal-actions">
+        <button class="create-btn" onclick="submitPoll()">
+          <i class='bx bx-send'></i> Create Poll
+        </button>
+        <button class="outline-btn" onclick="closeModal('pollModal')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="dashToast"></div>
+
+  <!-- Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
-    integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
-    crossorigin="anonymous"></script>
-  <script type="module" src="js/app.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script type="module" src="js/dashboard.js"></script>
 </body>
 
 </html>

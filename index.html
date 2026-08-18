@@ -1,81 +1,165 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login/Signup Form</title>
+    <title>CampusConnect – Student Community Platform</title>
+    <meta name="description" content="Connect, share, and grow with your campus community on CampusConnect.">
     <link rel="stylesheet" href="css/auth.css">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
     <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
 </head>
+
 <body>
-    <div class="container">
-        <div class="form-box login">
-            <form action="#">
-                <h1>Login</h1>
-                <div class="input-box">
-                    <input type="email" id="L-email" placeholder="email" required>
-                    <i class='bx bxs-user'></i>
+
+    <!-- Animated background particles -->
+    <div class="bg-particles">
+        <span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span>
+    </div>
+
+    <div class="auth-wrapper" id="authWrapper">
+
+        <!-- Brand side -->
+        <div class="brand-panel" id="brandPanel">
+            <div class="brand-content">
+                <div class="brand-logo" id="brandLogo">
+                    <i class='bx bxs-graduation'></i>
                 </div>
-                <div class="input-box">
-                    <input type="password" id="L-password" placeholder="Password" required>
-                    <i class='bx bxs-lock-alt' ></i>
+                <h1 class="brand-name" id="brandName">CampusConnect</h1>
+                <p class="brand-tagline" id="brandTagline">Your student community. All in one place.</p>
+                <div class="brand-features" id="brandFeatures">
+                    <div class="feature-item"><i class='bx bxs-edit-alt'></i><span>Share Posts</span></div>
+                    <div class="feature-item"><i class='bx bxs-calendar-event'></i><span>Discover Events</span></div>
+                    <div class="feature-item"><i class='bx bxs-group'></i><span>Find Study Partners</span></div>
+                    <div class="feature-item"><i class='bx bxs-bar-chart-alt-2'></i><span>Vote in Polls</span></div>
                 </div>
-                <div class="forgot-link">
-                    <a href="#">Forgot Password?</a>
+                <div class="toggle-prompt" id="togglePrompt">
+                    <p id="toggleText">Don't have an account?</p>
+                    <button class="toggle-btn" id="toggleBtn">Sign Up</button>
                 </div>
-                <button type="submit" class="btn" id="login-btn">Login</button>
-                <p>or login with social platforms</p>
-                <div class="social-icons">
-                    <a href="#" id="signInWithGoogle"><i class='bx bxl-google' ></i></a>
-                    <a href="#"><i class='bx bxl-facebook' ></i></a>
-                    <a id="github"><i class='bx bxl-github' ></i></a>
-                    <a href="#"><i class='bx bxl-linkedin' ></i></a>
-                </div>
-            </form>
+            </div>
         </div>
 
-        <div class="form-box register">
-            <form action="#">
-                <h1>Registration</h1>
-                <div class="input-box">
-                    <input type="text" placeholder="Username" id="S-userName" required>
-                    <i class='bx bxs-user'></i>
-                </div>
-                <div class="input-box">
-                    <input type="email" id="S-Email" placeholder="Email" required>
-                    <i class='bx bxs-envelope' ></i>
-                </div>
-                <div class="input-box">
-                    <input type="password" id="S-password" placeholder="Password" required>
-                    <i class='bx bxs-lock-alt' ></i>
-                </div>
-                <button type="submit" class="btn" id="register-btn">Register</button>
-                <p>or register with social platforms</p>
-                <div class="social-icons">
-                    <a ><i class='bx bxl-google' ></i></a>
-                    <a ><i class='bx bxl-facebook' ></i></a>
-                    <a  id="github"><i class='bx bxl-github' ></i></a>
-                    <a ><i class='bx bxl-linkedin' ></i></a>
-                </div>
-            </form>
-        </div>
+        <!-- Form side -->
+        <div class="form-panel" id="formPanel">
 
-        <div class="toggle-box">
-            <div class="toggle-panel toggle-left">
-                <h1>Hello, Welcome!</h1>
-                <p>Don't have an account?</p>
-                <button class="btn register-btn">Register</button>
+            <!-- LOGIN FORM -->
+            <div class="form-card" id="loginCard">
+                <div class="form-header">
+                    <h2>Welcome Back</h2>
+                    <p>Sign in to your campus account</p>
+                </div>
+
+                <div class="input-group">
+                    <label>Email Address</label>
+                    <div class="input-wrapper">
+                        <i class='bx bx-envelope'></i>
+                        <input type="email" id="L-email" placeholder="you@university.edu" required>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label>Password</label>
+                    <div class="input-wrapper">
+                        <i class='bx bx-lock-alt'></i>
+                        <input type="password" id="L-password" placeholder="Enter password" required>
+                        <i class='bx bx-hide eye-toggle' id="toggleLoginPwd"></i>
+                    </div>
+                </div>
+
+                <div class="forgot-row">
+                    <a href="#" id="forgotLink">Forgot Password?</a>
+                </div>
+
+                <button class="auth-btn" id="login-btn">
+                    <span>Sign In</span>
+                    <i class='bx bx-right-arrow-alt'></i>
+                </button>
+
+                <div class="divider"><span>or continue with</span></div>
+                <div class="social-row">
+                    <button class="social-btn" id="signInWithGoogle"><i class='bx bxl-google'></i> Google</button>
+                    <button class="social-btn" id="github"><i class='bx bxl-github'></i> GitHub</button>
+                </div>
+
+                <p class="switch-link mobile-only">No account? <a id="mobileToRegister">Sign Up</a></p>
             </div>
 
-            <div class="toggle-panel toggle-right">
-                <h1>Welcome Back!</h1>
-                <p>Already have an account?</p>
-                <button class="btn login-btn">Login</button>
+            <!-- REGISTER FORM -->
+            <div class="form-card hidden" id="registerCard">
+                <div class="form-header">
+                    <h2>Join CampusConnect</h2>
+                    <p>Create your student account</p>
+                </div>
+
+                <div class="input-group">
+                    <label>Full Name</label>
+                    <div class="input-wrapper">
+                        <i class='bx bx-user'></i>
+                        <input type="text" id="S-userName" placeholder="Ahmed Khan" required>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label>Email Address</label>
+                    <div class="input-wrapper">
+                        <i class='bx bx-envelope'></i>
+                        <input type="email" id="S-Email" placeholder="you@university.edu" required>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label>Password</label>
+                    <div class="input-wrapper">
+                        <i class='bx bx-lock-alt'></i>
+                        <input type="password" id="S-password" placeholder="Min 6 characters" required>
+                        <i class='bx bx-hide eye-toggle' id="toggleRegPwd"></i>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label>Account Type</label>
+                    <div class="input-wrapper">
+                        <i class='bx bx-shield'></i>
+                        <select id="S-role">
+                            <option value="user">Student</option>
+                            <option value="admin">Admin</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button class="auth-btn" id="register-btn">
+                    <span>Create Account</span>
+                    <i class='bx bx-right-arrow-alt'></i>
+                </button>
+
+                <p class="switch-link mobile-only">Have an account? <a id="mobileToLogin">Sign In</a></p>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Toast notification -->
+    <div class="toast" id="authToast"></div>
+
+    <!-- Forgot Password Modal -->
+    <div class="modal-overlay" id="forgotModal">
+        <div class="modal-box">
+            <h3>Reset Password</h3>
+            <p>Enter your email and we'll send a reset link.</p>
+            <div class="input-wrapper">
+                <i class='bx bx-envelope'></i>
+                <input type="email" id="resetEmail" placeholder="your@email.com">
+            </div>
+            <div class="modal-actions">
+                <button class="auth-btn" id="sendResetBtn">Send Link</button>
+                <button class="outline-btn" id="closeForgotModal">Cancel</button>
             </div>
         </div>
     </div>
+
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
     <script type="module" src="js/loginSignup.js"></script>
 </body>
+
 </html>

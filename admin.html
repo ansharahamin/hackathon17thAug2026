@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CampusConnect – Admin Panel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+    <link rel="stylesheet" href="css/admin.css">
+</head>
+
+<body>
+    <div class="admin-sidebar-overlay" id="adminSidebarOverlay" onclick="toggleAdminSidebar()"></div>
+
+    <aside class="admin-sidebar" id="adminSidebar">
+        <div class="admin-sidebar-header">
+            <div class="admin-logo"><i class='bx bxs-shield-alt-2'></i></div>
+            <div>
+                <div class="admin-title">Admin Panel</div>
+                <div class="admin-sub">CampusConnect</div>
+            </div>
+        </div>
+        <nav class="admin-nav">
+            <a class="admin-nav-item active" data-tab="overview" onclick="switchTab('overview')"> <i
+                    class='bx bxs-dashboard'></i> Overview</a>
+            <a class="admin-nav-item" data-tab="users" onclick="switchTab('users')"> <i class='bx bxs-group'></i>
+                Users</a>
+            <a class="admin-nav-item" data-tab="posts" onclick="switchTab('posts')"> <i class='bx bxs-edit-alt'></i>
+                Posts</a>
+            <a class="admin-nav-item" data-tab="events" onclick="switchTab('events')"> <i
+                    class='bx bxs-calendar-event'></i> Events</a>
+            <a class="admin-nav-item" data-tab="announce" onclick="switchTab('announce')"> <i
+                    class='bx bxs-megaphone'></i> Announcements</a>
+        </nav>
+        <div class="admin-sidebar-footer">
+            <a href="dashboard.html" class="back-link"><i class='bx bx-arrow-back'></i> Back to App</a>
+            <button onclick="adminLogout()"><i class='bx bx-log-out'></i> Logout</button>
+        </div>
+    </aside>
+
+    <main class="admin-main">
+        <header class="admin-topbar">
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <button class="mobile-menu-btn" onclick="toggleAdminSidebar()"><i class='bx bx-menu'></i></button>
+                <h1 id="tabTitle">Overview</h1>
+            </div>
+            <div class="admin-user" id="adminUserTag"></div>
+        </header>
+
+        <!-- OVERVIEW -->
+        <div class="admin-tab active" id="tab-overview">
+            <div class="admin-stats-grid" id="adminStatsGrid">
+                <div class="admin-stat">
+                    <div class="as-icon" style="background:linear-gradient(135deg,#667eea,#764ba2)"><i
+                            class='bx bxs-group'></i></div>
+                    <div><span class="as-num" id="as-users">–</span><span class="as-lbl">Total Users</span></div>
+                </div>
+                <div class="admin-stat">
+                    <div class="as-icon" style="background:linear-gradient(135deg,#f093fb,#f5576c)"><i
+                            class='bx bxs-edit-alt'></i></div>
+                    <div><span class="as-num" id="as-posts">–</span><span class="as-lbl">Total Posts</span></div>
+                </div>
+                <div class="admin-stat">
+                    <div class="as-icon" style="background:linear-gradient(135deg,#4facfe,#00f2fe)"><i
+                            class='bx bxs-calendar-event'></i></div>
+                    <div><span class="as-num" id="as-events">–</span><span class="as-lbl">Total Events</span></div>
+                </div>
+                <div class="admin-stat">
+                    <div class="as-icon" style="background:linear-gradient(135deg,#43e97b,#38f9d7)"><i
+                            class='bx bxs-bar-chart-alt-2'></i></div>
+                    <div><span class="as-num" id="as-polls">–</span><span class="as-lbl">Total Polls</span></div>
+                </div>
+                <div class="admin-stat">
+                    <div class="as-icon" style="background:linear-gradient(135deg,#f6d365,#fda085)"><i
+                            class='bx bxs-flag-alt'></i></div>
+                    <div><span class="as-num" id="as-reports">–</span><span class="as-lbl">Total Reports</span></div>
+                </div>
+            </div>
+            <div class="admin-card">
+                <h3>Recent Activity</h3>
+                <div id="recentActivity" class="activity-list">
+                    <p class="muted">Loading…</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- USERS -->
+        <div class="admin-tab" id="tab-users">
+            <div class="admin-toolbar">
+                <input type="text" id="userSearch" placeholder="Search users…" oninput="searchUsers(this.value)">
+            </div>
+            <div class="admin-card">
+                <table class="admin-table" id="usersTable">
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usersBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- POSTS -->
+        <div class="admin-tab" id="tab-posts">
+            <div class="admin-toolbar">
+                <input type="text" id="adminPostSearch" placeholder="Search posts…"
+                    oninput="searchAdminPosts(this.value)">
+            </div>
+            <div class="admin-card">
+                <table class="admin-table" id="postsTable">
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Author</th>
+                            <th>Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="postsBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- EVENTS -->
+        <div class="admin-tab" id="tab-events">
+            <div class="admin-card">
+                <table class="admin-table" id="eventsTable">
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Date</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="eventsBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ANNOUNCEMENTS -->
+        <div class="admin-tab" id="tab-announce">
+            <div class="admin-card" style="margin-bottom:20px">
+                <h3>New Announcement</h3>
+                <div class="form-group">
+                    <input type="text" id="annTitle" placeholder="Announcement Title">
+                </div>
+                <div class="form-group">
+                    <textarea id="annContent" rows="4" placeholder="Write your announcement…"></textarea>
+                </div>
+                <button class="create-btn" onclick="postAnnouncement()"><i class='bx bx-send'></i> Post
+                    Announcement</button>
+            </div>
+            <div class="admin-card">
+                <h3>Past Announcements</h3>
+                <div id="announcementsList"></div>
+            </div>
+        </div>
+    </main>
+
+    <div class="toast" id="adminToast"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script type="module" src="js/admin.js"></script>
+</body>
+
+</html>
