@@ -253,12 +253,17 @@ function renderPosts(posts, likes, comments) {
         </div>
         <div class="comment-section" id="cmts-${post.id}">
           <div id="cmts-list-${post.id}">
-            ${postCmts.map(c => `
-              <div class="comment-item">
-                <span><b>${c.author_name || "User"}:</b> ${c.comment_text}</span>
-                ${c.user_id === currentUser.id ? `<button class="comment-del" onclick="deleteComment(${c.id},${post.id})">✖</button>` : ""}
-              </div>
-            `).join("")}
+${postCmts.map(c => `
+  <div class="comment-item" data-comment-id="${c.id}" data-raw-text="${escapeHtmlAttr(c.comment_text)}">
+    <span class="comment-text-content"><b>${c.author_name || "User"}:</b> <span class="cmt-body">${c.comment_text}</span></span>
+    ${c.user_id === currentUser.id ? `
+      <div class="comment-owner-actions">
+        <button class="comment-edit" onclick="editComment(${c.id})"><i class='bx bx-edit-alt'></i></button>
+        <button class="comment-del" onclick="deleteComment(${c.id},${post.id})">✖</button>
+      </div>
+    ` : ""}
+  </div>
+`).join("")}
           </div>
           <div class="comment-input-row">
             <input id="cmt-input-${post.id}" placeholder="Write a comment…">
@@ -365,9 +370,41 @@ window.addComment = async function (postId) {
     }
     await loadPosts();
 };
+window.editComment = function (commentId) {
+    const el = document.querySelector(`[data-comment-id="${commentId}"]`);
+    const currentText = el.dataset.rawText;
 
+    el.querySelector('.cmt-body').outerHTML = `
+        <span class="cmt-body">
+          <input type="text" class="comment-edit-input" value="${currentText}" id="edit-input-${commentId}" />
+          <button class="save-edit-btn" onclick="saveCommentEdit(${commentId})">Save</button>
+          <button class="cancel-edit-btn" onclick="loadPosts()">Cancel</button>
+        </span>
+    `;
+};
+
+window.saveCommentEdit = async function (commentId) {
+    const input = document.getElementById(`edit-input-${commentId}`);
+    const newText = input.value.trim();
+    if (!newText) return;
+
+    const { error } = await supabase
+        .from("comments")
+        .update({ comment_text: newText })
+        .eq("id", commentId)
+        .eq("user_id", currentUser.id);
+
+    if (error) { toast(error.message, "error"); return; }
+    await loadPosts();
+};
+function escapeHtmlAttr(str) {
+    return (str || "").replace(/"/g, "&quot;");
+}
 window.deleteComment = async function (commentId, postId) {
-    await supabase.from("comments").delete().eq("id", commentId);
+    const confirmed = confirm('Delete this comment?');
+    if (!confirmed) return;
+
+    await supabase.from("comments").delete().eq("id", commentId).eq("user_id", currentUser.id);
     await loadPosts();
 };
 
@@ -504,7 +541,39 @@ async function fetchMyConnections() {
   }
   myConnections = data || [];
 }
+window.searchPartners = function (query) {
+    applyPartnerFilters();
+};
 
+window.filterPartners = function () {
+    applyPartnerFilters();
+};
+
+function applyPartnerFilters() {
+    const searchQuery = document.getElementById("partnerSearch").value.toLowerCase().trim();
+    const subjectFilter = document.getElementById("subjectFilter").value;
+    const expFilter = document.getElementById("expFilter").value;
+
+    const filtered = allPartners.filter(p => {
+        // Search — naam ya subjects mein match dhoondo
+        const name = (p.full_name || p.username || "").toLowerCase();
+        const subjects = Array.isArray(p.subjects) ? p.subjects.join(" ") : (p.subjects || "");
+        const matchesSearch = !searchQuery || 
+            name.includes(searchQuery) || 
+            subjects.toLowerCase().includes(searchQuery);
+
+        // Subject dropdown filter
+        const subjectList = Array.isArray(p.subjects) ? p.subjects : (p.subjects || "").split(",").map(s => s.trim());
+        const matchesSubject = !subjectFilter || subjectList.includes(subjectFilter);
+
+        // Experience dropdown filter
+        const matchesExp = !expFilter || p.experience_level === expFilter;
+
+        return matchesSearch && matchesSubject && matchesExp;
+    });
+
+    renderPartners(filtered);
+}
 // ===============================================
 // STEP 2: loadPartners() ko update karo — connections bhi saath fetch karo
 // ===============================================

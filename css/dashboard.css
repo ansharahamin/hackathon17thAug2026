@@ -761,7 +761,51 @@ body {
     padding-top: 10px;
     display: none;
 }
+.comment-owner-actions {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: 6px;
+}
 
+.comment-edit {
+  background: transparent;
+  border: none;
+  color: #A78BFA;
+  cursor: pointer;
+  font-size: 12px;
+  padding: 2px 4px;
+}
+
+.comment-edit-input {
+  font-size: 12px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid #8B5CF6;
+  background: #1A1530;
+  color: #fff;
+}
+
+.save-edit-btn {
+  background: #8B5CF6;
+  color: #fff;
+  border: none;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  cursor: pointer;
+  margin-left: 4px;
+}
+
+.cancel-edit-btn {
+  background: transparent;
+  color: #F87171;
+  border: 1px solid #F87171;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  cursor: pointer;
+  margin-left: 4px;
+}
 .comment-section.open {
     display: block;
 }
