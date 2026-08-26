@@ -1386,7 +1386,198 @@ body {
     font-size: 0.82rem;
     margin-bottom: 14px;
 }
+.connect-btn {
+  background: linear-gradient(135deg, #8B5CF6, #A855F7);  /* wahi gradient */
+  color: #fff;
+  border: none;
+  padding: 9px 16px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  /* width: 100%; */
+}
+.vote-btn.voted {
+  background: rgba(108, 99, 255, 0.15);
+  color: #6c63ff;
+  cursor: default;
+  opacity: 0.8;
+}
+.connect-btn.pending {
+  background: rgba(139, 92, 246, 0.15);  /* halka purple, disabled feel */
+  color: #A855F7;
+  cursor: default;
+}
 
+.connect-btn.connected {
+  background: rgba(34, 197, 94, 0.15);  /* halka green, "done" feel */
+  color: #22C55E;
+  cursor: default;
+}
+.decline-btn {
+  background: transparent;
+  color: #F87171;
+  border: 1px solid #F87171;
+  padding: 9px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  flex: 1;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.decline-btn:hover {
+  background: #F87171;
+  color: #1A1530;   /* aapke card background ka dark shade, taake text readable rahe */
+}
+.vote-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.vote-actions .vote-btn.voted {
+  flex: 1;
+}
+
+.unvote-btn {
+  background: transparent;
+  color: #F87171;
+  border: 1px solid #F87171;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.unvote-btn:hover {
+  background: #F87171;
+  color: #1A1530;
+}
+.poll-owner-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+  margin-left: 10px;
+}
+
+.poll-owner-actions button {
+  background: transparent;
+  color: #F87171;
+  border: 1px solid #F87171;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.notif-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--surface, #1A1530);
+  border-radius: 10px;
+  margin-bottom: 8px;
+}
+
+.notif-text {
+  flex: 1;
+  min-width: 0;   /* text overflow rokta hai */
+}
+
+.notif-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.notif-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+}
+.request-actions {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.accept-btn {
+  flex: 1;
+  background: transparent;
+  color: #4ADE80;
+  border: 1px solid #4ADE80;
+  padding: 9px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.accept-btn:hover {
+  background: #4ADE80;
+  color: #1A1530;
+}
+.decline-btn {
+  flex: 1;
+  background: transparent;
+  color: #F87171;
+  border: 1px solid #F87171;
+  padding: 9px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.decline-btn:hover {
+  background: #F87171;
+  color: #1A1530;
+}
+.mark-btn {
+  background: rgba(34, 197, 94, 0.15);
+  color: #22C55E;   /* green tick */
+}
+.mark-btn:hover {
+  background: #22C55E;
+  color: #fff;
+}
+
+.goto-btn {
+  background: rgba(139, 92, 246, 0.15);
+  color: #A78BFA;   /* purple arrow, aapke theme se match */
+}
+.goto-btn:hover {
+  background: #8B5CF6;
+  color: #fff;
+}
+.poll-owner-actions button:hover {
+  background: #F87171;
+  color: #1A1530;
+}
+.poll-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 14px;
+}
 /* ── Modals ─────────────────────────────────────────────── */
 .modal-overlay {
     position: fixed;

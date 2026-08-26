@@ -6,7 +6,7 @@ let currentProfile = null;
 let allPosts = [];
 let allEvents = [];
 let allPartners = [];
-
+let allPollsCache = [];
 // ── Init ──────────────────────────────────────────────────────────────────
 window.addEventListener("DOMContentLoaded", async () => {
     const { data: { session } } = await supabase.auth.getSession();
@@ -57,7 +57,7 @@ function initAdminAccess() {
     }
 }
 
-function initUI() {
+async function initUI() {
     const name = currentProfile?.full_name || currentProfile?.username || currentUser.email.split("@")[0];
     document.getElementById("welcomeName").textContent = name;
     document.getElementById("topbarAvatar").textContent = name.charAt(0).toUpperCase();
@@ -71,9 +71,11 @@ function initUI() {
 
     // GSAP Welcome animation
     gsap.registerPlugin(ScrollTrigger);
-    gsap.from("#welcomeBanner", { duration: 0.7, opacity: 0, y: 30, ease: "power3.out" });
-    gsap.from(".stat-card", { duration: 0.5, opacity: 0, y: 20, stagger: 0.1, delay: 0.3, ease: "power2.out" });
-    gsap.from(".qa-btn", { duration: 0.4, opacity: 0, scale: 0.9, stagger: 0.08, delay: 0.6, ease: "back.out(1.7)" });
+    gsap.from("#welcomeBanner", { duration: 0.7, opacity: 0, y: 30, ease: "power3.out" ,clearProps: "all"});
+    gsap.from(".stat-card", { duration: 0.5, opacity: 0, y: 20, stagger: 0.1, delay: 0.3, ease: "power2.out", clearProps: "all"  });
+    gsap.from(".qa-btn", { duration: 0.4, opacity: 0, scale: 0.9, stagger: 0.08, delay: 0.6, ease: "back.out(1.7)", clearProps: "all" });
+      await loadNotifCount();   // <-- yahan add karein, agar nahi hai
+    showSection('dashboard')
 }
 
 // ── Section Router ────────────────────────────────────────────────────────
@@ -334,7 +336,8 @@ window.toggleLike = async function (postId) {
         // Notify post owner
         const post = allPosts.find(p => p.id === postId);
         if (post && post.user_id !== currentUser.id) {
-            await supabase.from("notifications").insert([{ user_id: post.user_id, message: `${currentProfile?.full_name || "Someone"} liked your post.` }]);
+            await supabase.from("notifications").insert([{ user_id: post.user_id,  type: 'posts',        // section ka naam, showSection() ke liye
+  is_read: false, message: `${currentProfile?.full_name || "Someone"} liked your post.` }]);
         }
     }
     await loadPosts();
@@ -358,7 +361,7 @@ window.addComment = async function (postId) {
     // Notify owner
     const post = allPosts.find(p => p.id === postId);
     if (post && post.user_id !== currentUser.id) {
-        await supabase.from("notifications").insert([{ user_id: post.user_id, message: `${currentProfile?.full_name || "Someone"} commented on your post.` }]);
+        await supabase.from("notifications").insert([{ user_id: post.user_id, type: 'posts', is_read: false, message: `${currentProfile?.full_name || "Someone"} commented on your post.` }]);
     }
     await loadPosts();
 };
@@ -448,7 +451,7 @@ window.joinEvent = async function (eventId) {
     // Notify event owner
     const ev = allEvents.find(e => e.id === eventId);
     if (ev && ev.user_id !== currentUser.id) {
-        await supabase.from("notifications").insert([{ user_id: ev.user_id, message: `${currentProfile?.full_name || "Someone"} joined your event "${ev.title}".` }]);
+        await supabase.from("notifications").insert([{ user_id: ev.user_id, type: 'events', is_read: false, message: `${currentProfile?.full_name || "Someone"} joined your event "${ev.title}".` }]);
     }
     toast("You've registered!", "success");
     await loadEvents();
@@ -479,21 +482,118 @@ window.filterEvents = function () {
 // ═════════════════════════════════════════════════════════════════════════
 //  STUDY PARTNERS
 // ═════════════════════════════════════════════════════════════════════════
+// ===============================================
+// Study Partners — Connect Feature (email + phone)
+// ===============================================
+
+let myConnections = []; // sab connection_requests jisme main sender ya receiver hoon
+
+// ===============================================
+// STEP 1: Meri saari connections fetch karo (ek baar, page load pe)
+// ===============================================
+async function fetchMyConnections() {
+  const { data, error } = await supabase
+    .from('connection_requests')
+    .select('*')
+    .or(`sender_id.eq.${currentUser.id},receiver_id.eq.${currentUser.id}`);
+
+  if (error) {
+    console.error('Fetch connections error:', error);
+    myConnections = [];
+    return;
+  }
+  myConnections = data || [];
+}
+
+// ===============================================
+// STEP 2: loadPartners() ko update karo — connections bhi saath fetch karo
+// ===============================================
 async function loadPartners() {
+    await fetchMyConnections();   // <-- YE LINE NAYI HAI, sabse pehle chalni chahiye
+
     const { data } = await supabase.from("profiles").select("*").not("subjects", "is", null).order("created_at", { ascending: false });
     allPartners = data || [];
     renderPartners(allPartners);
 }
 
+// ===============================================
+// STEP 3: Button/contact HTML decide karne wala function
+// ===============================================
+function getConnectButtonHtml(partner) {
+  const partnerId = partner.id;
+
+  const conn = myConnections.find(c =>
+    (c.sender_id === currentUser.id && c.receiver_id === partnerId) ||
+    (c.sender_id === partnerId && c.receiver_id === currentUser.id)
+  );
+
+  if (!conn) {
+    return `<button class="connect-btn" data-action="connect" data-user-id="${partnerId}">
+      <i class='bx bx-user-plus'></i> Connect
+    </button>`;
+  }
+
+  // Situation B: maine request bheji hai, pending hai — ab cancel bhi kar sakte hain
+  if (conn.status === 'pending' && conn.sender_id === currentUser.id) {
+    return `
+      <div class="request-actions">
+        <button class="connect-btn pending" disabled>Pending...</button>
+        <button class="decline-btn" data-action="disconnect" data-request-id="${conn.id}">
+          <i class='bx bx-x'></i> Cancel
+        </button>
+      </div>`;
+  }
+
+  // Situation C: mujhe request mili hai — Accept/Decline pehle jaisa hi
+  if (conn.status === 'pending' && conn.receiver_id === currentUser.id) {
+    return `
+      <div class="request-actions">
+        <button class="accept-btn" data-action="accept" data-request-id="${conn.id}">Accept</button>
+        <button class="decline-btn" data-action="decline" data-request-id="${conn.id}">Decline</button>
+      </div>`;
+  }
+
+  // Situation D: accepted — disconnect option
+  if (conn.status === 'accepted') {
+    const emailLine = partner.email
+      ? `<div><i class='bx bx-envelope'></i> ${partner.email}</div>`
+      : `<div><i class='bx bx-envelope'></i> Not shared</div>`;
+
+    const phoneLine = partner.phone
+      ? `<div><i class='bx bx-phone'></i> ${partner.phone}</div>`
+      : '';
+
+    return `
+      <div class="contact-box">
+        ${emailLine}
+        ${phoneLine}
+      </div>
+      <button class="connect-btn disconnect" data-action="disconnect" data-request-id="${conn.id}">
+        <i class='bx bx-x'></i> Disconnect
+      </button>`;
+  }
+
+  return `<button class="connect-btn" data-action="connect" data-user-id="${partnerId}">Connect</button>`;
+}
+
+// ===============================================
+// STEP 4: renderPartners() ko update karo — button/contact HTML add karo
+// ===============================================
 function renderPartners(partners) {
     const el = document.getElementById("partnersList");
     if (!partners.length) { el.innerHTML = '<div class="empty-state"><i class="bx bxs-group"></i><p>No study partners yet. Add your profile!</p></div>'; return; }
-    el.innerHTML = partners.map(p => {
+
+    el.innerHTML = partners
+      .filter(p => p.id !== currentUser.id)   // apni khud ki profile na dikhao
+      .map(p => {
         const subjects = Array.isArray(p.subjects) ? p.subjects : (p.subjects || "").split(",").map(s => s.trim()).filter(Boolean);
         const skills = Array.isArray(p.skills) ? p.skills : (p.skills || "").split(",").map(s => s.trim()).filter(Boolean);
         const initials = (p.full_name || p.username || "U").charAt(0).toUpperCase();
+
+        const connectionHtml = getConnectButtonHtml(p);   // <-- naya
+
         return `
-    <div class="partner-card">
+    <div class="partner-card" data-user-id="${p.id}">
       <div class="partner-header">
         <div class="partner-avatar">${p.avatar_url ? `<img src="${p.avatar_url}" alt="">` : initials}</div>
         <div>
@@ -505,60 +605,109 @@ function renderPartners(partners) {
       ${subjects.length ? `<div class="tags">${subjects.map(s => `<span class="tag">${s}</span>`).join("")}</div>` : ""}
       ${skills.length ? `<div class="tags">${skills.map(s => `<span class="tag skill">${s}</span>`).join("")}</div>` : ""}
       ${p.availability ? `<div class="partner-avail"><i class='bx bx-time-five'></i>${p.availability}</div>` : ""}
+      ${connectionHtml}
     </div>`;
     }).join("");
+
     gsap.from(".partner-card", { duration: 0.4, opacity: 0, y: 20, stagger: 0.07, ease: "power2.out", clearProps: "all" });
+
+    attachConnectListeners();   // <-- naya, buttons ko clickable banata hai
 }
 
-window.openPartnerModal = function () {
-    const p = currentProfile;
-    const toStr = v => Array.isArray(v) ? v.join(", ") : (v || "");
-    document.getElementById("spSubjects").value = toStr(p?.subjects);
-    document.getElementById("spSkills").value = toStr(p?.skills);
-    document.getElementById("spExp").value = p?.experience_level || "beginner";
-    document.getElementById("spAvail").value = p?.availability || "";
-    document.getElementById("spBio").value = p?.bio || "";
-    openModal("partnerModal");
-};
+// ===============================================
+// STEP 5: Buttons pe click listeners lagao
+// ===============================================
+function attachConnectListeners() {
+  document.querySelectorAll('[data-action="connect"]').forEach(btn => {
+    btn.addEventListener('click', () => sendConnectionRequest(btn.dataset.userId));
+  });
+  document.querySelectorAll('[data-action="accept"]').forEach(btn => {
+    btn.addEventListener('click', () => respondToRequest(btn.dataset.requestId, 'accepted'));
+  });
+  document.querySelectorAll('[data-action="decline"]').forEach(btn => {
+    btn.addEventListener('click', () => respondToRequest(btn.dataset.requestId, 'rejected'));
+  });
+    document.querySelectorAll('[data-action="disconnect"]').forEach(btn => {
+    btn.addEventListener('click', () => disconnectPartner(btn.dataset.requestId));
+  });
+}
 
-window.savePartnerProfile = async function () {
-    const subjectsRaw = document.getElementById("spSubjects").value;
-    const subjects = subjectsRaw.split(",").map(s => s.trim()).filter(Boolean);
-    const skillsRaw = document.getElementById("spSkills").value;
-    const skills = skillsRaw.split(",").map(s => s.trim()).filter(Boolean);
-    const { error } = await supabase.from("profiles").update({
-        subjects, skills,
-        experience_level: document.getElementById("spExp").value,
-        availability: document.getElementById("spAvail").value.trim(),
-        bio: document.getElementById("spBio").value.trim()
-    }).eq("id", currentUser.id);
-    if (error) { toast(error.message, "error"); return; }
-    toast("Study partner profile saved!", "success");
-    closeModal("partnerModal");
-    await loadProfile();
-    await loadPartners();
-};
+// ===============================================
+// STEP 6: Connection request bhejo
+// ===============================================
+async function sendConnectionRequest(receiverId) {
+  const { error } = await supabase.from('connection_requests').insert({
+    sender_id: currentUser.id,
+    receiver_id: receiverId,
+    status: 'pending'
+  });
 
-window.searchPartners = function (val) {
-    const term = val.toLowerCase();
-    const exp = document.getElementById("expFilter").value;
-    const sub = document.getElementById("subjectFilter").value;
-    renderPartners(allPartners.filter(p => {
-        const subjects = Array.isArray(p.subjects) ? p.subjects.join(" ") : (p.subjects || "");
-        const skills = Array.isArray(p.skills) ? p.skills.join(" ") : (p.skills || "");
-        const matchSearch = !term || (p.full_name || "").toLowerCase().includes(term) || subjects.toLowerCase().includes(term) || skills.toLowerCase().includes(term);
-        const matchExp = !exp || p.experience_level === exp;
-        const matchSub = !sub || subjects.toLowerCase().includes(sub.toLowerCase());
-        return matchSearch && matchExp && matchSub;
-    }));
-};
-window.filterPartners = function () { window.searchPartners(document.getElementById("partnerSearch").value); };
+  if (error) {
+    console.error('Send request error:', error);
+    return;
+  }
 
+  await supabase.from('notifications').insert({
+    user_id: receiverId,
+    message: 'Someone wants to connect with you as a study partner',
+    type: 'studypartner',
+    is_read: false
+  });
+
+  await loadPartners();   // refresh, taake button "Pending" ho jaye
+}
+
+// ===============================================
+// STEP 7: Accept / Decline karo
+// ===============================================
+async function respondToRequest(requestId, newStatus) {
+  const { error } = await supabase
+    .from('connection_requests')
+    .update({ status: newStatus })
+    .eq('id', requestId)
+    .eq('receiver_id', currentUser.id); // sirf receiver hi respond kar sake
+
+  if (error) {
+    console.error('Respond error:', error);
+    return;
+  }
+
+  if (newStatus === 'accepted') {
+    const conn = myConnections.find(c => c.id === requestId);
+    if (conn) {
+      await supabase.from('notifications').insert({
+        user_id: conn.sender_id,
+        type: 'studypartner',
+        message: 'Your connection request was accepted!',
+        is_read: false
+      });
+    }
+  }
+
+  await loadPartners();
+}
+async function disconnectPartner(requestId) {
+  const confirmed = confirm('Disconnect from this study partner? You can connect again later.');
+  if (!confirmed) return;
+
+  const { error } = await supabase
+    .from('connection_requests')
+    .delete()
+    .eq('id', requestId);
+
+  if (error) {
+    console.error('Disconnect error:', error);
+    return;
+  }
+
+  await loadPartners(); // refresh, taake button wapas "Connect" ho jaye
+}
 // ═════════════════════════════════════════════════════════════════════════
 //  POLLS
 // ═════════════════════════════════════════════════════════════════════════
 async function loadPolls() {
     const { data: polls } = await supabase.from("polls").select("*, poll_options(*, poll_votes(*))").order("created_at", { ascending: false });
+        allPollsCache = polls || [];  
     renderPolls(polls || []);
 }
 
@@ -569,23 +718,39 @@ function renderPolls(polls) {
         const options = poll.poll_options || [];
         const totalVotes = options.reduce((sum, o) => sum + (o.poll_votes || []).length, 0);
         const userVoted = options.some(o => (o.poll_votes || []).some(v => v.user_id === currentUser.id));
-        const optionsHtml = options.map(opt => {
-            const votes = (opt.poll_votes || []).length;
-            const pct = totalVotes === 0 ? 0 : Math.round((votes / totalVotes) * 100);
-            const isMyVote = (opt.poll_votes || []).some(v => v.user_id === currentUser.id);
-            return `
-      <div class="poll-option-row">
-        <div class="poll-option-label">
-          <span${isMyVote ? ' style="color:#6c63ff;font-weight:600"' : ""}>${opt.option_text}${isMyVote ? " ✓" : ""}</span>
-          <span class="poll-pct">${votes} votes (${pct}%)</span>
-        </div>
-        <div class="poll-bar-wrap"><div class="poll-bar" style="width:${pct}%"></div></div>
-        ${!userVoted ? `<button class="vote-btn" onclick="vote(${poll.id},${opt.id})">Vote</button>` : ""}
-      </div>`;
-        }).join("");
+        const isOwner = poll.user_id === currentUser.id;  
+
+       const optionsHtml = options.map(opt => {
+    const votes = (opt.poll_votes || []).length;
+    const pct = totalVotes === 0 ? 0 : Math.round((votes / totalVotes) * 100);
+    const isMyVote = (opt.poll_votes || []).some(v => v.user_id === currentUser.id);
+    return `
+  <div class="poll-option-row">
+    <div class="poll-option-label">
+      <span${isMyVote ? ' style="color:#6c63ff;font-weight:600"' : ""}>${opt.option_text}${isMyVote ? " ✓" : ""}</span>
+      <span class="poll-pct">${votes} votes (${pct}%)</span>
+    </div>
+    <div class="poll-bar-wrap"><div class="poll-bar" style="width:${pct}%"></div></div>
+    ${isMyVote 
+      ? `<div class="vote-actions">
+           <button class="vote-btn voted" disabled>Your vote ✓</button>
+           <button class="unvote-btn" onclick="removeVote(${poll.id})" title="Remove vote"><i class='bx bx-x'></i></button>
+         </div>`
+      : `<button class="vote-btn" onclick="vote(${poll.id},${opt.id})">${userVoted ? "Switch to this" : "Vote"}</button>`
+    }
+  </div>`;
+}).join("");
+
         return `
     <div class="poll-card">
-      <div class="poll-question">${poll.question}</div>
+      <div class="poll-header-row">
+        <div class="poll-question">${poll.question}</div>
+        ${isOwner ? `
+          <div class="poll-owner-actions">
+            <button onclick="deletePoll(${poll.id})" title="Delete"><i class='bx bx-trash'></i></button>
+          </div>
+        ` : ""}
+      </div>
       ${optionsHtml}
       <div class="poll-footer">
         <span>${totalVotes} total vote${totalVotes !== 1 ? "s" : ""}</span>
@@ -595,7 +760,24 @@ function renderPolls(polls) {
     }).join("");
     gsap.from(".poll-card", { duration: 0.4, opacity: 0, y: 20, stagger: 0.1, ease: "power2.out", clearProps: "all" });
 }
+window.removeVote = async function (pollId) {
+    const confirmed = confirm("Remove your vote from this poll?");
+    if (!confirmed) return;
 
+    const { error } = await supabase
+        .from("poll_votes")
+        .delete()
+        .eq("poll_id", pollId)
+        .eq("user_id", currentUser.id);
+
+    if (error) {
+        toast(error.message, "error");
+        return;
+    }
+
+    toast("Vote removed.", "success");
+    await loadPolls();
+};
 window.openPollModal = function () {
     document.getElementById("pollQuestion").value = "";
     document.getElementById("pollOptionsWrap").querySelectorAll(".poll-option-input").forEach((el, i) => { if (i > 1) el.remove(); else el.value = ""; });
@@ -624,11 +806,60 @@ window.submitPoll = async function () {
     closeModal("pollModal");
     await loadPolls();
 };
+window.deletePoll = async function (pollId) {
+    const confirmed = confirm("Delete this poll? This cannot be undone.");
+    if (!confirmed) return;
 
+    const { error } = await supabase
+        .from("polls")
+        .delete()
+        .eq("id", pollId)
+        .eq("user_id", currentUser.id);
+
+    if (error) { toast(error.message, "error"); return; }
+
+    toast("Poll deleted.", "success");
+    await loadPolls();
+};
 window.vote = async function (pollId, optionId) {
-    const { error } = await supabase.from("poll_votes").insert([{ poll_id: pollId, option_id: optionId, user_id: currentUser.id }]);
-    if (error) { toast("You already voted or an error occurred.", "error"); return; }
-    toast("Vote cast!", "success");
+    // Step 1: pata karo — is poll pe pehle se vote hai kya?
+    const poll = allPollsCache.find(p => p.id === pollId);
+    let existingVoteOptionId = null;
+
+    poll.poll_options.forEach(opt => {
+        if ((opt.poll_votes || []).some(v => v.user_id === currentUser.id)) {
+            existingVoteOptionId = opt.id;
+        }
+    });
+
+    // agar isi option pe pehle se vote hai, to dobara kuch mat karo
+    if (existingVoteOptionId === optionId) return;
+
+    if (existingVoteOptionId) {
+        // ===== PURANA VOTE DELETE KARO =====
+        const { error: deleteError } = await supabase
+            .from("poll_votes")
+            .delete()
+            .eq("poll_id", pollId)
+            .eq("user_id", currentUser.id);
+
+        if (deleteError) {
+            toast(deleteError.message, "error");
+            return;
+        }
+    }
+
+    // ===== NAYA VOTE INSERT KARO =====
+    const { error } = await supabase
+        .from("poll_votes")
+        .insert([{ poll_id: pollId, option_id: optionId, user_id: currentUser.id }]);
+
+    if (error) {
+        toast("Something went wrong.", "error");
+        return;
+    }
+
+    toast(existingVoteOptionId ? "Vote changed!" : "Vote cast!", "success");
     await loadPolls();
 };
 
@@ -636,32 +867,70 @@ window.vote = async function (pollId, optionId) {
 //  NOTIFICATIONS
 // ═════════════════════════════════════════════════════════════════════════
 async function loadNotifications() {
-    const { data } = await supabase.from("notifications").select("*").eq("user_id", currentUser.id).order("created_at", { ascending: false });
+    const { data } = await supabase
+        .from("notifications")
+        .select("*")
+        .eq("user_id", currentUser.id)
+        .eq("is_read", false)              // ← sirf unread wale
+        .order("created_at", { ascending: false });
+
     const el = document.getElementById("notificationsList");
-    if (!data || !data.length) { el.innerHTML = '<div class="empty-state"><i class="bx bx-bell-off"></i><p>No notifications.</p></div>'; return; }
+
+    if (!data || !data.length) {
+        el.innerHTML = '<div class="empty-state"><i class="bx bx-bell-off"></i><p>No notifications.</p></div>';
+        return;
+    }
+
     el.innerHTML = data.map(n => `
-    <div class="notif-card ${n.is_read ? "" : "unread"}" onclick="markRead(${n.id})">
+    <div class="notif-card unread" data-notif-id="${n.id}">
       <div class="notif-icon"><i class='bx bx-bell'></i></div>
       <div class="notif-text">
         <div class="notif-msg">${n.message}</div>
         <div class="notif-time">${timeAgo(n.created_at)}</div>
       </div>
-      ${!n.is_read ? '<div class="notif-unread-dot"></div>' : ""}
+      <div class="notif-actions">
+        <button class="notif-btn mark-btn" onclick="markRead(${n.id})" title="Mark as read">
+          <i class='bx bx-check'></i>
+        </button>
+        ${n.type ? `
+          <button class="notif-btn goto-btn" onclick="goToNotification(${n.id}, '${n.type}')" title="View">
+            <i class='bx bx-right-arrow-alt'></i>
+          </button>
+        ` : ""}
+      </div>
     </div>
   `).join("");
-    gsap.from(".notif-card", { duration: 0.3, opacity: 0, x: -20, stagger: 0.05, ease: "power2.out" });
+
+    gsap.from(".notif-card", { duration: 0.3, opacity: 0, x: -20, stagger: 0.05, ease: "power2.out", clearProps: "all" });
 }
 
 window.markRead = async function (id) {
     await supabase.from("notifications").update({ is_read: true }).eq("id", id);
-    await loadNotifications();
-    await loadNotifCount();
+    
+    // card ko turant animate kar ke hata do (list refresh se pehle hi)
+    const card = document.querySelector(`[data-notif-id="${id}"]`);
+    if (card) {
+        gsap.to(card, {
+            opacity: 0, x: -20, height: 0, marginBottom: 0, padding: 0,
+            duration: 0.25,
+            onComplete: () => card.remove()
+        });
+    }
+
+    await loadNotifCount();   // agar bell ke paas count badge hai to update ho
 };
 
+window.goToNotification = async function (id, type) {
+    // pehle read mark karo
+    await supabase.from("notifications").update({ is_read: true }).eq("id", id);
+    
+    // phir related section pe le jao
+    showSection(type);
+};
 window.markAllRead = async function () {
-    await supabase.from("notifications").update({ is_read: true }).eq("user_id", currentUser.id);
+    await supabase.from("notifications").update({ is_read: true }).eq("user_id", currentUser.id).eq("is_read", false);
     toast("All marked as read.", "success");
-    await loadNotifications();
+    await loadNotifications();   // ab list khali dikhegi
     await loadNotifCount();
 };
 
